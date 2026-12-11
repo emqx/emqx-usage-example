@@ -1,0 +1,91 @@
+version: "3.8"
+
+x-node-env: &node-env
+  EMQX_CLUSTER__DISCOVERY_STRATEGY: static
+  EMQX_CLUSTER__STATIC__SEEDS: "[emqx@emqx1.swarm.test,emqx@emqx2.swarm.test,emqx@emqx3.swarm.test]"
+  EMQX_RPC__PORT_DISCOVERY: manual
+  EMQX_LISTENERS__TCP__DEFAULT__BIND: "0.0.0.0:1883"
+
+x-node: &node
+  image: emqx/emqx:5.8.9
+  entrypoint:
+    - /bin/sh
+    - -ec
+    - |
+      EMQX_NODE__COOKIE=$$(cat /run/secrets/emqx_node_cookie)
+      test -n "$$EMQX_NODE__COOKIE"
+      export EMQX_NODE__COOKIE
+      exec /usr/bin/docker-entrypoint.sh /opt/emqx/bin/emqx foreground
+  secrets:
+    - emqx_node_cookie
+  ports:
+    - target: 1883
+      published: 1883
+      protocol: tcp
+      mode: host
+  stop_grace_period: 30s
+
+services:
+  emqx1:
+    <<: *node
+    hostname: emqx1.swarm.test
+    environment:
+      <<: *node-env
+      EMQX_NODE__NAME: emqx@emqx1.swarm.test
+    networks:
+      cluster:
+        aliases: [emqx1.swarm.test]
+    volumes:
+      - data1:/opt/emqx/data
+    deploy:
+      replicas: 1
+      endpoint_mode: dnsrr
+      placement:
+        constraints: [node.labels.emqx_slot == 1]
+
+  emqx2:
+    <<: *node
+    hostname: emqx2.swarm.test
+    environment:
+      <<: *node-env
+      EMQX_NODE__NAME: emqx@emqx2.swarm.test
+    networks:
+      cluster:
+        aliases: [emqx2.swarm.test]
+    volumes:
+      - data2:/opt/emqx/data
+    deploy:
+      replicas: 1
+      endpoint_mode: dnsrr
+      placement:
+        constraints: [node.labels.emqx_slot == 2]
+
+  emqx3:
+    <<: *node
+    hostname: emqx3.swarm.test
+    environment:
+      <<: *node-env
+      EMQX_NODE__NAME: emqx@emqx3.swarm.test
+    networks:
+      cluster:
+        aliases: [emqx3.swarm.test]
+    volumes:
+      - data3:/opt/emqx/data
+    deploy:
+      replicas: 1
+      endpoint_mode: dnsrr
+      placement:
+        constraints: [node.labels.emqx_slot == 3]
+
+networks:
+  cluster:
+    driver: overlay
+
+volumes:
+  data1:
+  data2:
+  data3:
+
+secrets:
+  emqx_node_cookie:
+    external: true

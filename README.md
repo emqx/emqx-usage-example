@@ -38,3 +38,6 @@
 
 13. **[Dynamic Multi-Tenant Auth Routing](./dynamic-tenant-auth/README.md)**
    EMQX 6.3 routes HTTP authentication and authorization to tenant-specific HTTPS services, with separate service API keys and automated MQTT integration tests.
+
+14. **[EMQX Cluster on Docker Swarm](./docker-swarm-cluster/README.md)**
+   Deploy three EMQX nodes on distinct Swarm hosts and verify cross-node MQTT delivery and client recovery.
